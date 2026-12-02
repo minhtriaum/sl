@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stage Layout v2.3</title>
+<title>Stage Layout</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f3f5f9;font-family:-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1f2733}
@@ -27,7 +27,7 @@ button{border:0;border-radius:9px;padding:11px 14px;font-size:15px;font-weight:7
 </head>
 <body>
 <div class="box">
-  <h1>Stage Layout<span class="ver">v2.3</span></h1>
+  <h1>Stage Layout<span class="ver" id="ver"></span></h1>
   <p class="sub">무대배치도</p>
 
   <form id="fLogin" autocomplete="off">
@@ -60,12 +60,13 @@ function call(action,data){
   var o={action:action,token:tok};for(var k in (data||{}))o[k]=data[k];
   return fetch(API,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()}).catch(function(){return {ok:false,error:'서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.'}});
 }
-function enter(t){
+function ver(){if(!API)return;call('ver').then(function(r){if(r&&r.ver){$('ver').textContent=r.ver;document.title='Stage Layout '+r.ver}})}
+function enter(t,boot){
   tok=t;busy(true);msg('불러오는 중…',true);
-  call('app').then(function(r){
+  (boot?Promise.resolve(boot):call('app')).then(function(r){
     if(!r.ok){busy(false);try{sessionStorage.removeItem('sl.tok')}catch(e){}tok='';$('fLogin').hidden=false;$('fChange').hidden=true;msg(r.error||'다시 로그인하세요.');return}
     try{sessionStorage.setItem('sl.tok',t)}catch(e){}
-    window.SL_AUTH={api:API,token:t,role:r.role,id:r.id,pages:r.pages};
+    window.SL_AUTH={api:API,token:t,role:r.role,id:r.id,pages:r.pages,boot:r.init||null};
     document.open();document.write(r.html);document.close();
   });
 }
@@ -85,7 +86,7 @@ $('fLogin').onsubmit=function(e){
       $('chHint').textContent='처음 로그인하셨습니다. 보안을 위해 코드 끝 '+need+'자리 숫자를 본인이 정한 번호로 바꿔 주세요.';
       $('chLab1').textContent='새 숫자 '+need+'자리';
       $('nd1').maxLength=need;$('nd2').maxLength=need;$('nd1').focus();msg('');
-    }else enter(r.token);
+    }else enter(r.token,r.boot);
   });
 };
 $('fChange').onsubmit=function(e){
@@ -99,6 +100,7 @@ $('fChange').onsubmit=function(e){
     enter(tok);
   });
 };
+ver();
 var saved='';try{saved=sessionStorage.getItem('sl.tok')||''}catch(e){}
 if(saved&&API)enter(saved);
 })();
